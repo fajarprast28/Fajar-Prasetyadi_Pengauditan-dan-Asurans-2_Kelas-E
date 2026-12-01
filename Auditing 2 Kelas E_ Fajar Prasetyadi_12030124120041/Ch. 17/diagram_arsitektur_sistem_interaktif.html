@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Diagram Arsitektur Sistem Interaktif — Audit Sampling & Kontrol TI</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-page: #0b0f17;
+      --bg-surface: #131926;
+      --bg-elevated: #1c2436;
+      --border: #2a354d;
+      --border-active: #3b82f6;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --blue: #3b82f6;
+      --cyan: #06b6d4;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --purple: #8b5cf6;
+      --red: #ef4444;
+      --font-sans: 'IBM Plex Sans', sans-serif;
+      --font-mono: 'IBM Plex Mono', monospace;
+    }
+
+    body.theme-blueprint {
+      --bg-page: #0a2540;
+      --bg-surface: #0f3459;
+      --bg-elevated: #164473;
+      --border: #38bdf8;
+      --border-active: #ffffff;
+      --text-main: #f0f9ff;
+      --text-muted: #bae6fd;
+    }
+
+    body.theme-saas {
+      --bg-page: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-elevated: #f1f5f9;
+      --border: #cbd5e1;
+      --border-active: #2563eb;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg-page);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      transition: background 0.25s, color 0.25s;
+    }
+
+    /* Top Header & Controls */
+    .topbar {
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0.85rem 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .brand { display: flex; flex-direction: column; gap: 0.2rem; }
+    .brand-tag {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+    }
+    .brand-title { font-size: 1.15rem; font-weight: 700; }
+
+    .toolbar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+    .btn {
+      background: var(--bg-elevated);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 0.45rem 0.85rem;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: all 0.15s;
+    }
+    .btn:hover { border-color: var(--blue); }
+    .btn.is-active {
+      background: var(--blue);
+      color: #ffffff;
+      border-color: var(--blue);
+    }
+    .btn-success {
+      background: rgba(16, 185, 129, 0.15);
+      border-color: var(--green);
+      color: var(--green);
+    }
+    .btn-success:hover { background: var(--green); color: #fff; }
+
+    select.ctrl-select {
+      background: var(--bg-elevated);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 0.45rem 0.75rem;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    /* Main Workspace Grid */
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr 370px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    /* Left Canvas Area */
+    .canvas-stage {
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--border);
+      position: relative;
+      overflow: hidden;
+    }
+    .legend-bar {
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0.55rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 0.78rem;
+    }
+    .legend-group { display: flex; flex-wrap: wrap; gap: 0.9rem; align-items: center; }
+    .legend-item { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--text-muted); }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .wire-sample { width: 22px; height: 2px; display: inline-block; }
+
+    .svg-viewport {
+      flex: 1;
+      overflow: auto;
+      padding: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-image: radial-gradient(var(--border) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    svg#arch-svg {
+      width: 100%;
+      max-width: 1080px;
+      height: auto;
+      min-height: 540px;
+      user-select: none;
+    }
+
+    /* SVG Elements */
+    .group-box {
+      fill: rgba(148, 163, 184, 0.04);
+      stroke: var(--border);
+      stroke-width: 1.5;
+      stroke-dasharray: 6 4;
+      rx: 8;
+    }
+    .group-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      fill: var(--text-muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .node-card { cursor: pointer; transition: transform 0.15s; }
+    .node-card:hover .node-rect { stroke-width: 2.5; filter: brightness(1.1); }
+    .node-card.is-selected .node-rect {
+      stroke: #ffffff !important;
+      stroke-width: 3;
+    }
+    .theme-saas .node-card.is-selected .node-rect {
+      stroke: #0f172a !important;
+    }
+    .node-rect {
+      fill: var(--bg-surface);
+      stroke-width: 1.75;
+      rx: 7;
+      transition: all 0.2s;
+    }
+    .node-header-bar { rx: 6; }
+    .node-title {
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 700;
+      fill: var(--text-main);
+    }
+    .node-sub {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      fill: var(--text-muted);
+    }
+    .node-fact {
+      font-family: var(--font-sans);
+      font-size: 11px;
+      fill: var(--text-main);
+      opacity: 0.9;
+    }
+
+    .wire-path {
+      fill: none;
+      stroke-width: 2;
+      transition: opacity 0.2s, stroke-width 0.2s;
+    }
+    .wire-path.is-dashed { stroke-dasharray: 6 4; }
+    .wire-path.is-dimmed { opacity: 0.2; }
+    .wire-label-bg {
+      fill: var(--bg-page);
+      stroke: var(--border);
+      stroke-width: 1;
+      rx: 4;
+    }
+    .wire-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      fill: var(--text-main);
+      text-anchor: middle;
+    }
+
+    /* Live Trace Terminal Bar */
+    .live-log-panel {
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border);
+      padding: 0.65rem 1.25rem;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      height: 115px;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+    .log-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--text-muted);
+    }
+    .log-stream {
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      flex: 1;
+    }
+    .log-entry {
+      display: flex;
+      gap: 0.65rem;
+      align-items: center;
+      animation: fadeIn 0.25s ease-out;
+    }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+
+    /* Right Inspector & Simulator Sidebar */
+    .sidebar {
+      background: var(--bg-surface);
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.15rem;
+      overflow-y: auto;
+    }
+    .panel-box {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+    }
+    .panel-label {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--cyan);
+    }
+    .inspector-title { font-size: 1.05rem; font-weight: 700; }
+    .inspector-desc { font-size: 0.85rem; color: var(--text-muted); line-height: 1.45; }
+    .spec-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      font-size: 0.82rem;
+    }
+    .spec-list li {
+      padding-left: 0.85rem;
+      border-left: 2px solid var(--blue);
+    }
+
+    /* Interactive Risk Simulator inside Sidebar */
+    .sim-row { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.8rem; }
+    .sim-row-head { display: flex; justify-content: space-between; font-family: var(--font-mono); }
+    input[type="range"] { width: 100%; accent-color: var(--blue); cursor: pointer; }
+    .metric-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+    }
+    .metric-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      padding: 0.6rem;
+      border-radius: 6px;
+    }
+    .metric-val {
+      font-family: var(--font-mono);
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-top: 0.15rem;
+    }
+
+    /* Modal for Mermaid Export */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      z-index: 50;
+    }
+    .modal-backdrop.is-open { display: flex; }
+    .modal-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      width: 100%;
+      max-width: 640px;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+    textarea.code-out {
+      width: 100%;
+      height: 240px;
+      background: var(--bg-page);
+      color: var(--green);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.75rem;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      resize: vertical;
+    }
+
+    @media (max-width: 960px) {
+      .workspace { grid-template-columns: 1fr; }
+      .canvas-stage { border-right: none; border-bottom: 1px solid var(--border); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Control Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-tag">Arsitektur Sistem Interaktif · Process With Loops</span>
+      <h1 class="brand-title">Sistem Audit Sampling Pengujian Rincian Saldo (TDB) &amp; Evaluasi Risiko</h1>
+    </div>
+
+    <div class="toolbar">
+      <select id="theme-select" class="ctrl-select" onchange="changeTheme(this.value)" aria-label="Pilih Tema Visual">
+        <option value="terminal">Tema: Night Terminal (Default)</option>
+        <option value="blueprint">Tema: Blueprint Teknis</option>
+        <option value="saas">Tema: Soft Cards (Terang)</option>
+      </select>
+
+      <select id="flow-filter" class="ctrl-select" onchange="filterFlows(this.value)" aria-label="Filter Jenis Aliran">
+        <option value="all">Semua Aliran Data (4 Tipe)</option>
+        <option value="seq">Aliran Utama (Sequence)</option>
+        <option value="param">Parameter Risiko (Control Feed)</option>
+        <option value="stat">Kalkulasi Statistik (Compute)</option>
+        <option value="loop">Loop Penolakan (Failure Loop)</option>
+      </select>
+
+      <button type="button" class="btn btn-success" id="btn-sim-toggle" onclick="toggleSimulation()">
+        <span id="sim-icon">⏸</span> <span id="sim-label">Simulasi Paket: Aktif</span>
+      </button>
+
+      <button type="button" class="btn" onclick="triggerRejectionLoop()">
+        ⚡ Uji Loop Penolakan
+      </button>
+
+      <button type="button" class="btn" onclick="openMermaidModal()">
+        📋 Ekspor Mermaid
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="workspace">
+    <!-- Left: Interactive Architecture Canvas + Live Packet Log -->
+    <section class="canvas-stage">
+      <div class="legend-bar">
+        <div class="legend-group">
+          <strong>Komponen:</strong>
+          <span class="legend-item"><i class="dot" style="background: var(--blue);"></i> Input &amp; Risiko</span>
+          <span class="legend-item"><i class="dot" style="background: var(--cyan);"></i> Perencanaan (Fase I)</span>
+          <span class="legend-item"><i class="dot" style="background: var(--purple);"></i> Pemilihan &amp; Uji (Fase II)</span>
+          <span class="legend-item"><i class="dot" style="background: var(--green);"></i> Evaluator (Fase III)</span>
+          <span class="legend-item"><i class="dot" style="background: var(--red);"></i> Eskalasi Penolakan</span>
+        </div>
+        <div class="legend-group">
+          <strong>Aliran:</strong>
+          <span class="legend-item"><i class="wire-sample" style="background: var(--cyan);"></i> Alur Proses</span>
+          <span class="legend-item"><i class="wire-sample" style="border-top: 2px dashed var(--amber);"></i> Parameter</span>
+          <span class="legend-item"><i class="wire-sample" style="border-top: 2px dashed var(--red);"></i> Feedback Loop</span>
+        </div>
+      </div>
+
+      <div class="svg-viewport">
+        <svg id="arch-svg" viewBox="0 0 1080 560" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="arrow-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#06b6d4"/>
+            </marker>
+            <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#f59e0b"/>
+            </marker>
+            <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981"/>
+            </marker>
+            <marker id="arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#ef4444"/>
+            </marker>
+          </defs>
+
+          <!-- Containment Groups (4 Architectural Columns / Phases) -->
+          <g id="layer-groups">
+            <rect class="group-box" x="16" y="20" width="236" height="410"></rect>
+            <text class="group-label" x="28" y="38">1. Subsistem Input Risiko</text>
+
+            <rect class="group-box" x="282" y="20" width="236" height="410"></rect>
+            <text class="group-label" x="294" y="38">2. Fase I: Perencanaan (1–9)</text>
+
+            <rect class="group-box" x="548" y="20" width="236" height="410"></rect>
+            <text class="group-label" x="560" y="38">3. Fase II: Eksekusi (10–11)</text>
+
+            <rect class="group-box" x="814" y="20" width="250" height="410"></rect>
+            <text class="group-label" x="826" y="38">4. Fase III: Evaluasi (12–14)</text>
+
+            <rect class="group-box" x="16" y="452" width="1048" height="92" style="stroke: #ef4444; stroke-opacity: 0.55;"></rect>
+            <text class="group-label" x="28" y="470" style="fill: #ef4444;">5. Jalur Eskalasi &amp; Feedback Loop (Jika Bound / Estimasi &gt; TM)</text>
+          </g>
+
+          <!-- Wires Layer -->
+          <g id="layer-wires"></g>
+
+          <!-- Nodes Layer -->
+          <g id="layer-nodes"></g>
+
+          <!-- Animated Packets Layer -->
+          <g id="layer-packets"></g>
+        </svg>
+      </div>
+
+      <!-- Live Trace Log -->
+      <div class="live-log-panel">
+        <div class="log-header">
+          <span>LIVE SYSTEM TRACE · ALIRAN PAKET DATA ARSITEKTUR</span>
+          <span id="packet-counter">Paket Diproses: 0</span>
+        </div>
+        <div class="log-stream" id="log-stream"></div>
+      </div>
+    </section>
+
+    <!-- Right: Node Inspector & Interactive Parameter Simulator -->
+    <aside class="sidebar">
+      <div class="panel-box" id="node-inspector">
+        <span class="panel-label">Inspektor Komponen Terpilih</span>
+        <h2 class="inspector-title" id="ins-title">Klik Node pada Diagram</h2>
+        <p class="inspector-desc" id="ins-sub">Pilih blok subsistem mana pun di kanvas untuk memeriksa tanggung jawab, input/output, dan aturan teknisnya.</p>
+        <ul class="spec-list" id="ins-facts"></ul>
+      </div>
+
+      <div class="panel-box">
+        <span class="panel-label">Simulator Parameter Langsung (Live Engine)</span>
+        <div class="sim-row">
+          <div class="sim-row-head">
+            <span>ARIA (Risiko Salah Terima)</span>
+            <strong id="lbl-aria">10%</strong>
+          </div>
+          <input type="range" id="rng-aria" min="5" max="35" step="5" value="10" oninput="recalcSystem()">
+        </div>
+
+        <div class="sim-row">
+          <div class="sim-row-head">
+            <span>Tolerable Misstatement (TM)</span>
+            <strong id="lbl-tm">$150.000</strong>
+          </div>
+          <input type="range" id="rng-tm" min="50000" max="300000" step="10000" value="150000" oninput="recalcSystem()">
+        </div>
+
+        <div class="sim-row">
+          <div class="sim-row-head">
+            <span>Temuan Salah Saji Sampel</span>
+            <strong id="lbl-err">$12.000</strong>
+          </div>
+          <input type="range" id="rng-err" min="0" max="95000" step="5000" value="12000" oninput="recalcSystem()">
+        </div>
+
+        <div class="metric-grid">
+          <div class="metric-card">
+            <span class="panel-label" style="font-size:0.65rem;">Ukuran Sampel (n)</span>
+            <div class="metric-val" id="val-n">93 item</div>
+          </div>
+          <div class="metric-card">
+            <span class="panel-label" style="font-size:0.65rem;">Upper Bound</span>
+            <div class="metric-val" id="val-bound">$144.415</div>
+          </div>
+        </div>
+
+        <div class="metric-card" id="decision-banner" style="border-left: 4px solid var(--green);">
+          <span class="panel-label" style="font-size:0.65rem;">Status Keputusan Node 14</span>
+          <div class="metric-val" id="val-decision" style="color: var(--green); font-size:0.9rem;">DITERIMA (Bound ≤ TM)</div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Export Mermaid Modal -->
+  <div class="modal-backdrop" id="mermaid-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 id="modal-title" style="font-size:1rem;">Kode Diagram Mermaid (Siap Salin)</h3>
+        <button type="button" class="btn" onclick="closeMermaidModal()">✕ Tutup</button>
+      </div>
+      <p class="inspector-desc">Salin kode flowchart di bawah ini ke GitHub, Notion, Typora, atau Mermaid Live Editor:</p>
+      <textarea class="code-out" id="mermaid-code" readonly></textarea>
+      <div style="display:flex; justify-content:flex-end; gap:0.5rem;">
+        <button type="button" class="btn is-active" id="btn-copy-mmd" onclick="copyMermaidCode()">Salin Kode</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. ARCHITECTURE SPEC (Nodes & Typed Edges)
+    // =========================================================================
+    const NODES = [
+      {
+        id: 'risk_model',
+        x: 32, y: 55, w: 204, h: 105,
+        color: '#3b82f6',
+        title: 'Audit Risk Model',
+        sub: 'AAR · IR · CR · STOT · SAP',
+        facts: [
+          'Input: Penilaian risiko pengendalian & prosedur analitis.',
+          'Output: Menentukan tingkat ARIA yang diizinkan.',
+          'CR rendah & SAP kuat memperbesar ARIA (sampel lebih kecil).'
+        ]
+      },
+      {
+        id: 'materiality',
+        x: 32, y: 185, w: 204, h: 105,
+        color: '#3b82f6',
+        title: 'Performance Materiality',
+        sub: 'Alokasi TM & EPM ($)',
+        facts: [
+          'Menetapkan Tolerable Misstatement (TM) dalam nilai moneter.',
+          'Mengestimasi Expected Population Misstatement (EPM).',
+          'Menjadi batas ambang keputusan akhir di Fase III.'
+        ]
+      },
+      {
+        id: 'ledger_db',
+        x: 32, y: 312, w: 204, h: 102,
+        color: '#3b82f6',
+        title: 'Populasi Saldo Akun',
+        sub: 'Subsidiary Ledger ($5,0 Jt)',
+        facts: [
+          'Daftar saldo tercatat (mis. Piutang Usaha / Persediaan).',
+          'Item bernilai > TM dipisahkan untuk audit 100%.',
+          'Mendukung stratifikasi maupun unit dolar (MUS).'
+        ]
+      },
+      {
+        id: 'plan_def',
+        x: 298, y: 55, w: 204, h: 105,
+        color: '#06b6d4',
+        title: 'Langkah 1–5: Definisi',
+        sub: 'Tujuan, Salah Saji & Unit',
+        facts: [
+          'Mendefinisikan kondisi salah saji moneter (bukan atribut).',
+          'Menetapkan unit sampling: akun fisik vs $1 individual.',
+          'Menyusun strata populasi bila memakai Nonstatistik.'
+        ]
+      },
+      {
+        id: 'plan_calc',
+        x: 298, y: 185, w: 204, h: 105,
+        color: '#06b6d4',
+        title: 'Langkah 6–9: Kalkulasi n',
+        sub: 'Rumus AICPA / Tabel 17-5',
+        facts: [
+          'Menggabungkan ARIA, TM, dan EPM untuk menghitung sampel (n).',
+          'Menghitung Sampling Interval = Populasi ÷ n.',
+          'Menentukan faktor keyakinan (Confidence Factor).'
+        ]
+      },
+      {
+        id: 'method_router',
+        x: 298, y: 312, w: 204, h: 102,
+        color: '#06b6d4',
+        title: 'Router 3 Metode',
+        sub: 'Nonstat · MUS · Variables',
+        facts: [
+          'MUS (PPS): Efisien untuk 0/sedikit salah saji & overstatement.',
+          'Variables (Diff/Ratio/MPU): Efisien saat banyak salah saji.',
+          'Nonstatistik: Mengandalkan pertimbangan & stratifikasi.'
+        ]
+      },
+      {
+        id: 'sample_select',
+        x: 564, y: 85, w: 204, h: 120,
+        color: '#8b5cf6',
+        title: 'Langkah 10: Seleksi',
+        sub: 'PPS / Stratified Random',
+        facts: [
+          'MUS memilih dolar kumulatif secara sistematis/acak.',
+          'Variables menggunakan simple atau stratified random sample.',
+          'Menghasilkan daftar unit sampel yang wajib dikonfirmasi.'
+        ]
+      },
+      {
+        id: 'audit_exec',
+        x: 564, y: 245, w: 204, h: 130,
+        color: '#8b5cf6',
+        title: 'Langkah 11: Pengujian',
+        sub: 'Konfirmasi & Prosedur Alt.',
+        facts: [
+          'Mengirim konfirmasi positif/negatif kepada pihak ketiga.',
+          'Memeriksa dokumen pengiriman & penerimaan kas susulan.',
+          'Mencatat selisih Recorded Value vs Audited Value.'
+        ]
+      },
+      {
+        id: 'generalize',
+        x: 830, y: 55, w: 218, h: 110,
+        color: '#10b981',
+        title: 'Langkah 12: Generalisasi',
+        sub: 'Tainting % & Bound / CI',
+        facts: [
+          'Menghitung Tainting % = (Recorded − Audited) ÷ Recorded.',
+          'MUS: Basic Precision + Projected + Incremental Allowance.',
+          'Variables: Point Estimate ± Computed Precision Interval.'
+        ]
+      },
+      {
+        id: 'analyze_err',
+        x: 830, y: 188, w: 218, h: 102,
+        color: '#10b981',
+        title: 'Langkah 13: Analisis',
+        sub: 'Akar Penyebab & Dampak',
+        facts: [
+          'Mengidentifikasi apakah salah saji bersifat sistematis/fraud.',
+          'Mengevaluasi dampak silang ke akun lain (mis. penjualan/retur).',
+          'Menilai efektivitas pengendalian internal terkait.'
+        ]
+      },
+      {
+        id: 'decision_gate',
+        x: 830, y: 312, w: 218, h: 102,
+        color: '#10b981',
+        title: 'Langkah 14: Keputusan',
+        sub: 'Evaluasi Bound vs TM',
+        facts: [
+          'Jika Bound / Confidence Limits ≤ TM → Populasi DITERIMA.',
+          'Jika Bound / Confidence Limits > TM → Populasi DITOLAK.',
+          'Memicu jalur eskalasi korektif jika melebihi ambang.'
+        ]
+      },
+      {
+        id: 'escalation_hub',
+        x: 298, y: 482, w: 470, h: 52,
+        color: '#ef4444',
+        title: '6 Opsi Tindakan Penolakan (Eskalasi & Feedback Loop)',
+        sub: '1. Tunda · 2. Perluas Uji · 3. Tambah Sampel (n) · 4. Jurnal Koreksi · 5. Koreksi Populasi · 6. Modifikasi Opini',
+        facts: [
+          'Opsi 3 mengumpan balik ke Langkah 9 untuk memperbesar sampel (n).',
+          'Opsi 4 & 5 meminta manajemen memperbaiki saldo tercatat.',
+          'Opsi 6 memodifikasi opini audit (Qualified / Adverse) bila ditolak klien.'
+        ]
+      }
+    ];
+
+    const EDGES = [
+      { id: 'e1', from: 'risk_model', to: 'plan_calc', type: 'param', color: '#f59e0b', dashed: true, label: 'ARIA %', d: 'M 236 108 L 267 108 L 267 220 L 298 220' },
+      { id: 'e2', from: 'materiality', to: 'plan_calc', type: 'param', color: '#f59e0b', dashed: true, label: 'TM & EPM', d: 'M 236 245 L 298 245' },
+      { id: 'e3', from: 'ledger_db', to: 'plan_def', type: 'seq', color: '#06b6d4', dashed: false, label: 'Data Buku', d: 'M 236 350 L 258 350 L 258 108 L 298 108' },
+      { id: 'e4', from: 'plan_def', to: 'plan_calc', type: 'seq', color: '#06b6d4', dashed: false, label: 'Strata/Unit', d: 'M 400 160 L 400 185' },
+      { id: 'e5', from: 'plan_calc', to: 'method_router', type: 'seq', color: '#06b6d4', dashed: false, label: 'n & Interval', d: 'M 400 290 L 400 312' },
+      { id: 'e6', from: 'method_router', to: 'sample_select', type: 'seq', color: '#06b6d4', dashed: false, label: 'Metode Aktif', d: 'M 502 360 L 533 360 L 533 145 L 564 145' },
+      { id: 'e7', from: 'sample_select', to: 'audit_exec', type: 'seq', color: '#06b6d4', dashed: false, label: 'Item Sampel', d: 'M 666 205 L 666 245' },
+      { id: 'e8', from: 'audit_exec', to: 'generalize', type: 'stat', color: '#10b981', dashed: false, label: 'Selisih ($)', d: 'M 768 310 L 798 310 L 798 110 L 830 110' },
+      { id: 'e9', from: 'generalize', to: 'analyze_err', type: 'stat', color: '#10b981', dashed: false, label: 'Bound / CI', d: 'M 939 165 L 939 188' },
+      { id: 'e10', from: 'analyze_err', to: 'decision_gate', type: 'stat', color: '#10b981', dashed: false, label: 'Evaluasi', d: 'M 939 290 L 939 312' },
+      { id: 'e11', from: 'decision_gate', to: 'escalation_hub', type: 'loop', color: '#ef4444', dashed: true, label: 'DITOLAK (> TM)', d: 'M 939 414 L 939 508 L 768 508' },
+      { id: 'e12', from: 'escalation_hub', to: 'plan_calc', type: 'loop', color: '#ef4444', dashed: true, label: 'Tambah Sampel (n)', d: 'M 298 508 L 274 508 L 274 268 L 298 268' }
+    ];
+
+    // =========================================================================
+    // 2. RENDER SVG NODES & WIRES
+    // =========================================================================
+    let selectedNodeId = 'plan_calc';
+    let activeFlowFilter = 'all';
+    let isSimulating = true;
+    let packetCount = 0;
+
+    function renderDiagram() {
+      const wiresLayer = document.getElementById('layer-wires');
+      const nodesLayer = document.getElementById('layer-nodes');
+      wiresLayer.innerHTML = '';
+      nodesLayer.innerHTML = '';
+
+      // Render Wires
+      EDGES.forEach(edge => {
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        g.dataset.edgeType = edge.type;
+
+        const markerMap = {
+          '#06b6d4': 'url(#arrow-cyan)',
+          '#f59e0b': 'url(#arrow-amber)',
+          '#10b981': 'url(#arrow-green)',
+          '#ef4444': 'url(#arrow-red)'
+        };
+
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', edge.d);
+        path.setAttribute('class', `wire-path ${edge.dashed ? 'is-dashed' : ''}`);
+        path.setAttribute('stroke', edge.color);
+        path.setAttribute('marker-end', markerMap[edge.color] || 'url(#arrow-cyan)');
+        path.id = `path-${edge.id}`;
+        g.appendChild(path);
+
+        // Compute approximate midpoint for label
+        const pts = edge.d.match(/[-+]?\d*\.?\d+/g).map(Number);
+        let lx = (pts[0] + pts[pts.length - 2]) / 2;
+        let ly = (pts[1] + pts[pts.length - 1]) / 2;
+        if (edge.id === 'e1') { lx = 267; ly = 160; }
+        if (edge.id === 'e3') { lx = 258; ly = 285; }
+        if (edge.id === 'e6') { lx = 533; ly = 250; }
+        if (edge.id === 'e8') { lx = 798; ly = 210; }
+        if (edge.id === 'e11') { lx = 860; ly = 496; }
+        if (edge.id === 'e12') { lx = 215; ly = 496; }
+
+        const labelW = edge.label.length * 6.5 + 12;
+        const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        rect.setAttribute('x', lx - labelW / 2);
+        rect.setAttribute('y', ly - 9);
+        rect.setAttribute('width', labelW);
+        rect.setAttribute('height', 16);
+        rect.setAttribute('class', 'wire-label-bg');
+        g.appendChild(rect);
+
+        const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        txt.setAttribute('x', lx);
+        txt.setAttribute('y', ly + 2.5);
+        txt.setAttribute('class', 'wire-label');
+        txt.textContent = edge.label;
+        g.appendChild(txt);
+
+        wiresLayer.appendChild(g);
+      });
+
+      // Render Nodes
+      NODES.forEach(node => {
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        g.setAttribute('class', `node-card ${node.id === selectedNodeId ? 'is-selected' : ''}`);
+        g.setAttribute('transform', `translate(${node.x}, ${node.y})`);
+        g.onclick = () => selectNode(node.id);
+
+        const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        rect.setAttribute('width', node.w);
+        rect.setAttribute('height', node.h);
+        rect.setAttribute('class', 'node-rect');
+        rect.setAttribute('stroke', node.color);
+        g.appendChild(rect);
+
+        const bar = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        bar.setAttribute('width', node.w);
+        bar.setAttribute('height', 5);
+        bar.setAttribute('fill', node.color);
+        bar.setAttribute('class', 'node-header-bar');
+        g.appendChild(bar);
+
+        const title = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        title.setAttribute('x', 12);
+        title.setAttribute('y', 24);
+        title.setAttribute('class', 'node-title');
+        title.textContent = node.title;
+        g.appendChild(title);
+
+        const sub = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        sub.setAttribute('x', 12);
+        sub.setAttribute('y', 40);
+        sub.setAttribute('class', 'node-sub');
+        sub.textContent = node.sub;
+        g.appendChild(sub);
+
+        if (node.h > 70) {
+          const line1 = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          line1.setAttribute('x', 12);
+          line1.setAttribute('y', 62);
+          line1.setAttribute('class', 'node-fact');
+          line1.textContent = '• ' + node.facts[0].slice(0, 31) + (node.facts[0].length > 31 ? '…' : '');
+          g.appendChild(line1);
+
+          const line2 = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          line2.setAttribute('x', 12);
+          line2.setAttribute('y', 80);
+          line2.setAttribute('class', 'node-fact');
+          line2.textContent = '• ' + node.facts[1].slice(0, 31) + (node.facts[1].length > 31 ? '…' : '');
+          g.appendChild(line2);
+        }
+
+        nodesLayer.appendChild(g);
+      });
+
+      selectNode(selectedNodeId);
+    }
+
+    function selectNode(id) {
+      selectedNodeId = id;
+      document.querySelectorAll('.node-card').forEach((el, idx) => {
+        el.classList.toggle('is-selected', NODES[idx].id === id);
+      });
+
+      const node = NODES.find(n => n.id === id);
+      if (!node) return;
+      document.getElementById('ins-title').textContent = node.title;
+      document.getElementById('ins-sub').textContent = node.sub;
+      const list = document.getElementById('ins-facts');
+      list.innerHTML = node.facts.map(f => `<li>${f}</li>`).join('');
+    }
+
+    // =========================================================================
+    // 3. LIVE ANIMATED DATA PACKETS & LOG STREAM
+    // =========================================================================
+    const TRACE_SEQUENCE = [
+      { edge: 'e1', msg: 'Audit Risk Model → Kalkulasi n: Mengirim parameter ARIA aktif.' },
+      { edge: 'e2', msg: 'Materiality → Kalkulasi n: Mengirim batas Tolerable Misstatement (TM).' },
+      { edge: 'e4', msg: 'Definisi (1–5) → Kalkulasi n: Unit sampling & strata terkunci.' },
+      { edge: 'e5', msg: 'Kalkulasi n → Router Metode: Ukuran sampel (n) & interval diteruskan.' },
+      { edge: 'e6', msg: 'Router Metode → Seleksi (10): Eksekusi penarikan sampel PPS / Acak.' },
+      { edge: 'e7', msg: 'Seleksi (10) → Pengujian (11): Mengirim konfirmasi & bukti audit.' },
+      { edge: 'e8', msg: 'Pengujian (11) → Generalisasi (12): Selisih moneter sampel diproyeksikan.' },
+      { edge: 'e9', msg: 'Generalisasi (12) → Analisis (13): Upper Misstatement Bound dihitung.' },
+      { edge: 'e10', msg: 'Analisis (13) → Keputusan (14): Membandingkan Bound terhadap TM.' }
+    ];
+    let traceIdx = 0;
+
+    function spawnPacket(edgeId, customMsg) {
+      const pathEl = document.getElementById(`path-${edgeId}`);
+      const packetsLayer = document.getElementById('layer-packets');
+      const edge = EDGES.find(e => e.id === edgeId);
+      if (!pathEl || !packetsLayer || !edge) return;
+
+      const totalLen = pathEl.getTotalLength();
+      const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      circle.setAttribute('r', '5');
+      circle.setAttribute('fill', edge.color);
+      circle.setAttribute('stroke', '#ffffff');
+      circle.setAttribute('stroke-width', '1.5');
+      packetsLayer.appendChild(circle);
+
+      const duration = 950;
+      const start = performance.now();
+
+      function animate(now) {
+        const progress = Math.min(1, (now - start) / duration);
+        const pt = pathEl.getPointAtLength(progress * totalLen);
+        circle.setAttribute('cx', pt.x);
+        circle.setAttribute('cy', pt.y);
+
+        if (progress < 1) {
+          requestAnimationFrame(animate);
+        } else {
+          circle.remove();
+          appendLog(edge, customMsg);
+        }
+      }
+      requestAnimationFrame(animate);
+    }
+
+    function appendLog(edge, customMsg) {
+      packetCount++;
+      document.getElementById('packet-counter').textContent = `Paket Diproses: ${packetCount}`;
+      const stream = document.getElementById('log-stream');
+      const row = document.createElement('div');
+      row.className = 'log-entry';
+      const now = new Date().toLocaleTimeString('id-ID', { hour12: false });
+      row.innerHTML = `
+        <span style="color: var(--text-muted);">[${now}]</span>
+        <span style="color: ${edge.color}; font-weight:600;">[${edge.label}]</span>
+        <span>${customMsg}</span>
+      `;
+      stream.prepend(row);
+      if (stream.children.length > 18) stream.lastElementChild.remove();
+    }
+
+    setInterval(() => {
+      if (!isSimulating) return;
+      const item = TRACE_SEQUENCE[traceIdx % TRACE_SEQUENCE.length];
+      traceIdx++;
+      if (activeFlowFilter === 'all' || EDGES.find(e => e.id === item.edge)?.type === activeFlowFilter) {
+        spawnPacket(item.edge, item.msg);
+      }
+    }, 1150);
+
+    function toggleSimulation() {
+      isSimulating = !isSimulating;
+      const btn = document.getElementById('btn-sim-toggle');
+      document.getElementById('sim-icon').textContent = isSimulating ? '⏸' : '▶';
+      document.getElementById('sim-label').textContent = isSimulating ? 'Simulasi Paket: Aktif' : 'Simulasi Paket: Dijeda';
+      btn.classList.toggle('btn-success', isSimulating);
+    }
+
+    function triggerRejectionLoop() {
+      selectNode('escalation_hub');
+      spawnPacket('e11', 'ALERT: Misstatement Bound > TM! Populasi DITOLAK, masuk jalur eskalasi.');
+      setTimeout(() => {
+        spawnPacket('e12', 'FEEDBACK LOOP: Opsi 3 aktif — memperbesar ukuran sampel (n) di Langkah 9.');
+      }, 1050);
+    }
+
+    // =========================================================================
+    // 4. INTERACTIVE RISK SIMULATOR & THEME / FILTER CONTROLS
+    // =========================================================================
+    function recalcSystem() {
+      const aria = Number(document.getElementById('rng-aria').value);
+      const tm = Number(document.getElementById('rng-tm').value);
+      const err = Number(document.getElementById('rng-err').value);
+
+      document.getElementById('lbl-aria').textContent = `${aria}%`;
+      document.getElementById('lbl-tm').textContent = `$${tm.toLocaleString('id-ID')}`;
+      document.getElementById('lbl-err').textContent = `$${err.toLocaleString('id-ID')}`;
+
+      const cfMap = { 5: 3.68, 10: 2.77, 15: 2.25, 20: 1.89, 25: 1.61, 30: 1.39, 35: 1.20 };
+      const cf0Map = { 5: 3.00, 10: 2.31, 15: 1.90, 20: 1.61, 25: 1.39, 30: 1.21, 35: 1.05 };
+
+      const pop = 5000000;
+      const cf = cfMap[aria] || 2.77;
+      const cf0 = cf0Map[aria] || 2.31;
+      const n = Math.ceil(cf / (tm / pop));
+      const interval = Math.round(pop / n);
+      const bound = Math.round((cf0 * interval) + (err * 1.58));
+
+      document.getElementById('val-n').textContent = `${n} item`;
+      document.getElementById('val-bound').textContent = `$${bound.toLocaleString('id-ID')}`;
+
+      const banner = document.getElementById('decision-banner');
+      const decTxt = document.getElementById('val-decision');
+      if (bound > tm) {
+        banner.style.borderLeftColor = 'var(--red)';
+        decTxt.style.color = 'var(--red)';
+        decTxt.textContent = 'DITOLAK (Bound > TM) → Eskalasi';
+      } else {
+        banner.style.borderLeftColor = 'var(--green)';
+        decTxt.style.color = 'var(--green)';
+        decTxt.textContent = 'DITERIMA (Bound ≤ TM)';
+      }
+    }
+
+    function changeTheme(theme) {
+      document.body.className = '';
+      if (theme === 'blueprint') document.body.classList.add('theme-blueprint');
+      if (theme === 'saas') document.body.classList.add('theme-saas');
+    }
+
+    function filterFlows(type) {
+      activeFlowFilter = type;
+      document.querySelectorAll('#layer-wires g').forEach(g => {
+        const match = type === 'all' || g.dataset.edgeType === type;
+        g.querySelector('.wire-path').classList.toggle('is-dimmed', !match);
+      });
+    }
+
+    // =========================================================================
+    // 5. MERMAID EXPORT GENERATOR
+    // =========================================================================
+    function generateMermaid() {
+      const lines = ['flowchart LR'];
+      NODES.forEach(n => {
+        lines.push(`  ${n.id}["${n.title}<br/><small>${n.sub}</small>"]`);
+      });
+      lines.push('');
+      EDGES.forEach(e => {
+        const arrow = e.dashed ? `-. "${e.label}" .->` : `-- "${e.label}" -->`;
+        lines.push(`  ${e.from} ${arrow} ${e.to}`);
+      });
+      return lines.join('\n');
+    }
+
+    function openMermaidModal() {
+      document.getElementById('mermaid-code').value = generateMermaid();
+      document.getElementById('mermaid-modal').classList.add('is-open');
+    }
+
+    function closeMermaidModal() {
+      document.getElementById('mermaid-modal').classList.remove('is-open');
+    }
+
+    function copyMermaidCode() {
+      const ta = document.getElementById('mermaid-code');
+      ta.select();
+      navigator.clipboard?.writeText(ta.value);
+      const btn = document.getElementById('btn-copy-mmd');
+      btn.textContent = '✓ Tersalin!';
+      setTimeout(() => { btn.textContent = 'Salin Kode'; }, 1800);
+    }
+
+    // Initialize
+    renderDiagram();
+    recalcSystem();
+  </script>
+</body>
+</html>
